@@ -1,0 +1,41 @@
+[package]
+name = "juno-driver-onvif"
+version = "0.1.0"
+edition = "2024"
+description = "ONVIF cameras and recorders: where each channel's picture is, and when something moves"
+publish = false
+
+[lib]
+name = "juno_driver_onvif"
+# `rlib` as well, so a vendor's package can be this driver with its own manifest and defaults —
+# `luma` is one: `pub use juno_driver_onvif::Onvif; export_driver!(Onvif);`.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# The entry points. On for this package; off for a vendor's package that is this driver with its
+# own manifest, which exports it itself — two crates exporting the same symbols do not link.
+default = ["export"]
+export = []
+
+[dependencies]
+# Tracks `main`. No tags while the contracts are still moving.
+driver-sdk = { git = "https://github.com/junohouse/driver-sdk", branch = "main", features = ["crypto"] }
+# WS-Security's nonce and digest are base64. A few lines to write, and this is the crate everybody
+# else already gets them right with.
+base64 = "0.22"
+# The WS-Security nonce. A driver that cannot ask for entropy would send the same one every time,
+# and a recorder that remembers nonces would refuse the second request.
+getrandom = "0.2"
+
+# Working on the SDK and this driver at once: point it at a local checkout.
+#   [patch."https://github.com/junohouse/driver-sdk"]
+#   driver-sdk = { path = "../../driver-sdk" }
+
+# Its own repo, so its own workspace root.
+[workspace]
+
+[profile.release]
+opt-level = "z"
+codegen-units = 1
+lto = true
+strip = true
