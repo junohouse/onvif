@@ -1,0 +1,59 @@
+[driver]
+id = "onvif.recorder"
+name = "ONVIF Camera or Recorder"
+manufacturer = "ONVIF"
+version = "0.1.0"
+kind = "camera"
+runtime = "wasm"
+# What it says when nothing is wrong is nothing: a recorder that answers is silent, and one that
+# stops is said once, not every thirty seconds — see `fail`.
+log_level = "info"
+
+# The box: a recorder with eight cameras behind it, or a camera that is a recorder of one. It
+# holds the address and the login, and each channel is a `camera` of its own under it — so the
+# login is typed once and every channel inherits it, as a Hue bulb inherits its bridge's key.
+[[proxy]]
+id = 1
+type = "bridge"
+primary = true
+name = "Recorder"
+
+# Cameras and nothing else. A recorder's firmware that learns a new word must not be able to
+# grow a lock in somebody's house.
+[children]
+proxies = ["camera"]
+
+[[property]]
+name = "Address"
+type = "string"
+required = true
+tooltip = "The recorder's or camera's IP address, with :port if its web page is not on 80."
+
+[[property]]
+name = "Username"
+type = "string"
+tooltip = "An account on the recorder. Viewing rights are enough: nothing here changes a setting."
+
+[[property]]
+name = "Password"
+type = "password"
+
+[[property]]
+name = "Channels"
+type = "ranged_int"
+min = 1
+max = 64
+default = 1
+tooltip = "How many cameras it has. 1 for a camera on its own."
+
+# Templates, for a recorder whose ONVIF answers are wrong or need a login the controller does not
+# present. Blank asks the recorder over ONVIF, which is right for nearly everything.
+[[property]]
+name = "Snapshot URL"
+type = "string"
+tooltip = "Optional. One picture over HTTP, e.g. http://{address}/snapshot.jpg?ch={channel}. {address}, {host} and {channel} are filled in. Blank asks the recorder."
+
+[[property]]
+name = "Stream URL"
+type = "string"
+tooltip = "Optional. Live video, e.g. rtsp://{host}:554/ch{channel}. {address}, {host} and {channel} are filled in. Blank asks the recorder."
